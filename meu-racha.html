@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Racha — Gestão da Pelada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A2015;
+    --bg-alt:#0E2A1B;
+    --pitch-line: rgba(241,250,238,.09);
+    --card:#123522;
+    --card-hi:#17402A;
+    --stroke: rgba(241,250,238,.10);
+    --chalk:#F1FAEE;
+    --muted:#83A896;
+    --amber:#FFC300;
+    --amber-ink:#3A2900;
+    --red:#E8524B;
+    --blue:#4C8FE0;
+    --purple:#B07CE8;
+    --green:#52B788;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at top, var(--bg-alt), var(--bg) 60%);
+    color:var(--chalk);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+  /* faint pitch stripes */
+  .stripes{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background: repeating-linear-gradient(90deg, var(--pitch-line) 0 2px, transparent 2px 90px);
+    opacity:.5;
+  }
+  .app{position:relative; z-index:1; max-width:880px; margin:0 auto; padding:28px 18px 10px;}
+
+  header.top{
+    display:flex; align-items:flex-end; justify-content:space-between;
+    border-bottom:2px dashed var(--stroke); padding-bottom:18px; margin-bottom:22px;
+    gap:12px; flex-wrap:wrap;
+  }
+  .logo{display:flex; align-items:center; gap:12px;}
+  .ball{
+    width:40px; height:40px; border-radius:50%;
+    background: conic-gradient(from 20deg, var(--chalk) 0 15%, var(--bg) 0 30%, var(--chalk) 0 45%, var(--bg) 0 60%, var(--chalk) 0 75%, var(--bg) 0 100%);
+    border:2px solid var(--chalk);
+    box-shadow: inset 0 0 0 2px var(--bg-alt);
+    flex-shrink:0;
+  }
+  h1{
+    font-family:'Bebas Neue',sans-serif; letter-spacing:2px;
+    font-size:38px; line-height:.9; margin:0;
+    color:var(--chalk);
+  }
+  h1 span{color:var(--amber);}
+  .tagline{font-size:12.5px; color:var(--muted); margin-top:4px; letter-spacing:.3px;}
+
+  nav.tabs{
+    display:flex; gap:8px; background:var(--card); padding:6px; border-radius:14px;
+    border:1px solid var(--stroke); width:fit-content;
+  }
+  nav.tabs button{
+    font-family:'Inter',sans-serif; font-weight:700; font-size:13.5px;
+    background:transparent; color:var(--muted); border:none; padding:10px 16px;
+    border-radius:10px; cursor:pointer; letter-spacing:.2px; transition:.15s;
+  }
+  nav.tabs button.active{background:var(--amber); color:var(--amber-ink);}
+  nav.tabs button:not(.active):hover{color:var(--chalk); background:var(--card-hi);}
+
+  .panel{display:none; animation:fadeIn .25s ease;}
+  .panel.active{display:block;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+  .card{
+    background:var(--card); border:1px solid var(--stroke); border-radius:16px;
+    padding:20px; margin-bottom:16px; box-shadow:var(--shadow);
+  }
+  .card h2{
+    font-family:'Bebas Neue',sans-serif; letter-spacing:1px; font-size:22px; margin:0 0 14px;
+    color:var(--chalk); display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow{
+    font-family:'Space Mono', monospace; font-size:10.5px; letter-spacing:1.5px;
+    color:var(--amber); text-transform:uppercase; margin-bottom:4px; display:block;
+  }
+
+  label{font-size:12px; color:var(--muted); font-weight:600; display:block; margin-bottom:5px;}
+  input[type=text], input[type=tel], input[type=date], input[type=time], input[type=number], select{
+    width:100%; background:var(--bg-alt); border:1px solid var(--stroke); color:var(--chalk);
+    padding:11px 12px; border-radius:10px; font-family:'Inter',sans-serif; font-size:14px; outline:none;
+    transition:.15s;
+  }
+  input:focus, select:focus{border-color:var(--amber);}
+  .row{display:flex; gap:10px; flex-wrap:wrap;}
+  .row > *{flex:1; min-width:120px;}
+
+  .btn{
+    font-family:'Inter',sans-serif; font-weight:700; font-size:13.5px;
+    border:none; border-radius:10px; padding:11px 18px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:8px; transition:.15s; letter-spacing:.2px;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn-primary{background:var(--amber); color:var(--amber-ink);}
+  .btn-primary:hover{background:#ffd23f;}
+  .btn-ghost{background:transparent; color:var(--chalk); border:1px solid var(--stroke);}
+  .btn-ghost:hover{background:var(--card-hi);}
+  .btn-danger{background:transparent; color:var(--red); border:1px solid rgba(232,82,75,.4);}
+  .btn-danger:hover{background:rgba(232,82,75,.12);}
+  .btn-wpp{background:var(--green); color:#04140B;}
+  .btn-wpp:hover{background:#68d3a1;}
+  .btn:disabled{opacity:.4; cursor:not-allowed;}
+  .btn.small{padding:7px 12px; font-size:12px; border-radius:8px;}
+
+  .player-list{display:flex; flex-direction:column; gap:8px; margin-top:14px;}
+  .player{
+    display:flex; align-items:center; gap:12px; background:var(--bg-alt);
+    border:1px solid var(--stroke); border-radius:12px; padding:10px 12px;
+  }
+  .avatar{
+    width:38px; height:38px; border-radius:50%; background:var(--card-hi); color:var(--chalk);
+    display:flex; align-items:center; justify-content:center; font-family:'Bebas Neue',sans-serif;
+    font-size:16px; flex-shrink:0; border:1px solid var(--stroke);
+  }
+  .p-info{flex:1; min-width:0;}
+  .p-name{font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .p-meta{font-size:11.5px; color:var(--muted); display:flex; gap:8px; margin-top:2px;}
+  .stars{color:var(--amber); letter-spacing:1px;}
+  .status-badge{
+    font-size:11px; font-weight:700; padding:5px 10px; border-radius:999px; cursor:pointer;
+    border:1px solid transparent; white-space:nowrap; user-select:none;
+  }
+  .status-pendente{background:rgba(255,195,0,.14); color:var(--amber); border-color:rgba(255,195,0,.3);}
+  .status-confirmado{background:rgba(82,183,136,.15); color:var(--green); border-color:rgba(82,183,136,.35);}
+  .status-recusado{background:rgba(232,82,75,.14); color:var(--red); border-color:rgba(232,82,75,.3);}
+  .p-actions{display:flex; gap:6px;}
+  .icon-btn{
+    width:32px; height:32px; border-radius:8px; border:1px solid var(--stroke); background:transparent;
+    color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:.15s;
+  }
+  .icon-btn:hover{color:var(--chalk); background:var(--card-hi);}
+
+  .empty{text-align:center; padding:30px 10px; color:var(--muted); font-size:13.5px;}
+  .empty b{color:var(--chalk); display:block; font-family:'Bebas Neue'; font-size:18px; letter-spacing:1px; margin-bottom:4px;}
+
+  .toolbar{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:4px;}
+  .counter{font-family:'Space Mono',monospace; font-size:12px; color:var(--muted);}
+  .counter b{color:var(--amber);}
+
+  /* TEAMS */
+  .teams-config{display:flex; gap:14px; flex-wrap:wrap; align-items:end;}
+  .field-wrap{flex:1; min-width:140px;}
+  .switch-row{display:flex; align-items:center; gap:10px; background:var(--bg-alt); border:1px solid var(--stroke); border-radius:10px; padding:11px 12px;}
+  .switch{position:relative; width:38px; height:22px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .slider{position:absolute; inset:0; background:#2A4A38; border-radius:999px; cursor:pointer; transition:.2s;}
+  .slider:before{content:''; position:absolute; width:16px; height:16px; left:3px; top:3px; background:var(--chalk); border-radius:50%; transition:.2s;}
+  input:checked + .slider{background:var(--green);}
+  input:checked + .slider:before{transform:translateX(16px);}
+  .switch-label{font-size:12.5px; color:var(--chalk); font-weight:600;}
+
+  .teams-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-top:18px;}
+  .team-card{
+    border-radius:16px; padding:16px; border:1px solid var(--stroke);
+    background:var(--bg-alt); position:relative; overflow:hidden;
+  }
+  .team-card::before{
+    content:''; position:absolute; top:0; left:0; right:0; height:5px; background:var(--tc,var(--amber));
+  }
+  .team-title{
+    font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:1px; color:var(--chalk);
+    display:flex; align-items:center; gap:8px; margin-bottom:4px;
+  }
+  .team-dot{width:12px; height:12px; border-radius:50%; background:var(--tc,var(--amber));}
+  .team-avg{font-size:11px; color:var(--muted); margin-bottom:10px; font-family:'Space Mono',monospace;}
+  .team-players{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px;}
+  .team-players li{
+    display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600;
+    background:var(--card); padding:7px 10px; border-radius:8px;
+    opacity:0; transform:translateY(6px); animation:dropIn .35s forwards;
+  }
+  @keyframes dropIn{to{opacity:1; transform:none;}}
+  .jersey{
+    width:20px; height:20px; border-radius:5px; background:var(--tc,var(--amber)); flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:9px; font-family:'Bebas Neue'; color:#04140B;
+  }
+
+  /* TIMER */
+  .timer-wrap{display:flex; flex-direction:column; align-items:center; padding:10px 0 4px;}
+  .phase-label{
+    font-family:'Space Mono',monospace; font-size:12px; letter-spacing:2px; text-transform:uppercase;
+    color:var(--amber); margin-bottom:6px;
+  }
+  .clock{
+    font-family:'Bebas Neue',sans-serif; font-size:84px; letter-spacing:2px; line-height:1;
+    color:var(--chalk); text-shadow:0 0 30px rgba(255,195,0,.15);
+  }
+  .clock.warn{color:var(--red); animation:pulse 1s infinite;}
+  @keyframes pulse{50%{opacity:.5;}}
+  .progress-track{
+    width:100%; max-width:420px; height:8px; background:var(--bg-alt); border-radius:999px; margin:16px 0 6px;
+    overflow:hidden; border:1px solid var(--stroke);
+  }
+  .progress-fill{height:100%; background:linear-gradient(90deg,var(--amber),var(--green)); width:0%; transition:width .4s linear;}
+  .timer-controls{display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; justify-content:center;}
+  .timer-config{display:flex; gap:12px; flex-wrap:wrap; margin-top:18px; border-top:1px dashed var(--stroke); padding-top:16px;}
+
+  .msg-preview{
+    background:var(--bg-alt); border:1px dashed var(--stroke); border-radius:12px; padding:12px 14px;
+    font-size:12.5px; color:var(--muted); line-height:1.5; margin-top:10px; white-space:pre-wrap;
+  }
+  .storage-warning{
+    display:none; background:rgba(232,82,75,.12); border:1px solid rgba(232,82,75,.35);
+    color:var(--chalk); border-radius:12px; padding:12px 16px; margin-bottom:18px;
+    font-size:13px; line-height:1.5;
+  }
+  .storage-warning b{color:var(--red);}
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--chalk); color:var(--bg); padding:12px 20px; border-radius:10px; font-weight:700; font-size:13px;
+    opacity:0; pointer-events:none; transition:.25s; z-index:50; box-shadow:var(--shadow);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  ::selection{background:var(--amber); color:var(--amber-ink);}
+  @media (max-width:520px){ .clock{font-size:64px;} h1{font-size:30px;} }
+</style>
+</head>
+<body>
+<div class="stripes"></div>
+<div class="app">
+
+  <div class="storage-warning" id="storageWarning">
+    <b>⚠ Não foi possível salvar seus dados neste navegador.</b> Verifique se o modo anônimo/privado não está ativado e se os cookies/armazenamento local estão permitidos.
+  </div>
+
+  <header class="top">
+    <div class="logo">
+      <div class="ball"></div>
+      <div>
+        <h1>MEU <span>RACHA</span></h1>
+        <div class="tagline">Sorteio de times · confirmação por WhatsApp · cronômetro de partida</div>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="jogadores">Jogadores</button>
+      <button class="tab-btn" data-tab="times">Times</button>
+      <button class="tab-btn" data-tab="cronometro">Cronômetro</button>
+    </nav>
+  </header>
+
+  <!-- ================= JOGADORES ================= -->
+  <section class="panel active" id="panel-jogadores">
+
+    <div class="card">
+      <span class="eyebrow">Dados da partida</span>
+      <h2>⚽ Sobre o racha</h2>
+      <div class="row">
+        <div class="field-wrap"><label>Data</label><input type="date" id="matchDate"></div>
+        <div class="field-wrap"><label>Horário</label><input type="time" id="matchTime"></div>
+        <div class="field-wrap" style="flex:2;"><label>Local</label><input type="text" id="matchLocal" placeholder="Ex: Quadra do bairro"></div>
+      </div>
+      <div class="msg-preview" id="msgPreview"></div>
+    </div>
+
+    <div class="card">
+      <span class="eyebrow" id="playerFormEyebrow">Novo jogador</span>
+      <h2 id="playerFormTitle">➕ Adicionar à lista</h2>
+      <div class="row">
+        <div class="field-wrap" style="flex:2;"><label>Nome</label><input type="text" id="newName" placeholder="Nome do jogador"></div>
+        <div class="field-wrap"><label>WhatsApp (DDI+DDD)</label><input type="tel" id="newPhone" placeholder="5561999999999"></div>
+        <div class="field-wrap" style="max-width:120px;"><label>Nível</label>
+          <select id="newSkill">
+            <option value="1">★☆☆☆☆</option>
+            <option value="2">★★☆☆☆</option>
+            <option value="3" selected>★★★☆☆</option>
+            <option value="4">★★★★☆</option>
+            <option value="5">★★★★★</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:10px;">
+        <button class="btn btn-primary" id="addPlayerBtn">Adicionar jogador</button>
+        <button class="btn btn-ghost" id="cancelEditBtn" style="display:none;">Cancelar edição</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <h2 style="margin:0;">📋 Lista de jogadores</h2>
+        <span class="counter" id="playerCounter"></span>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <button class="btn btn-wpp" id="sendAllBtn">Enviar convite p/ todos (WhatsApp)</button>
+        <button class="btn btn-ghost" id="copyListBtn">Copiar lista</button>
+        <button class="btn btn-danger" id="clearListBtn">Limpar lista</button>
+      </div>
+      <div class="player-list" id="playerList"></div>
+    </div>
+  </section>
+
+  <!-- ================= TIMES ================= -->
+  <section class="panel" id="panel-times">
+    <div class="card">
+      <span class="eyebrow">Sorteio</span>
+      <h2>🎲 Configurar times</h2>
+      <div class="teams-config">
+        <div class="field-wrap" style="max-width:140px;">
+          <label>Nº de times</label>
+          <select id="numTeams">
+            <option value="2">2 times</option>
+            <option value="3">3 times</option>
+            <option value="4">4 times</option>
+          </select>
+        </div>
+        <div class="switch-row">
+          <label class="switch"><input type="checkbox" id="balanceSkill" checked><span class="slider"></span></label>
+          <span class="switch-label">Balancear por nível</span>
+        </div>
+        <div class="switch-row">
+          <label class="switch"><input type="checkbox" id="onlyConfirmed" checked><span class="slider"></span></label>
+          <span class="switch-label">Só confirmados</span>
+        </div>
+        <button class="btn btn-primary" id="drawBtn" style="margin-left:auto;">Sortear times</button>
+      </div>
+      <div class="counter" style="margin-top:12px;" id="teamsEligibleCounter"></div>
+    </div>
+
+    <div class="card" id="teamsResultCard" style="display:none;">
+      <div class="toolbar">
+        <h2 style="margin:0;">🏆 Times sorteados</h2>
+        <button class="btn btn-ghost small" id="copyTeamsBtn">Copiar times</button>
+      </div>
+      <div class="teams-grid" id="teamsGrid"></div>
+    </div>
+  </section>
+
+  <!-- ================= CRONOMETRO ================= -->
+  <section class="panel" id="panel-cronometro">
+    <div class="card">
+      <div class="timer-wrap">
+        <div class="phase-label" id="phaseLabel">PRONTO PARA COMEÇAR</div>
+        <div class="clock" id="clockDisplay">25:00</div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="timer-controls">
+          <button class="btn btn-primary" id="startPauseBtn">▶ Iniciar</button>
+          <button class="btn btn-ghost" id="resetBtn">↺ Reiniciar</button>
+          <button class="btn btn-ghost" id="addMinBtn">+1 min (acréscimo)</button>
+          <button class="btn btn-ghost" id="nextPhaseBtn">Avançar tempo »</button>
+        </div>
+      </div>
+      <div class="timer-config">
+        <div class="field-wrap"><label>Duração de cada tempo (min)</label><input type="number" id="cfgHalf" value="25" min="1" max="90"></div>
+        <div class="field-wrap"><label>Intervalo (min)</label><input type="number" id="cfgBreak" value="5" min="0" max="30"></div>
+        <div class="field-wrap"><label>Quantidade de tempos</label>
+          <select id="cfgPeriods"><option value="2" selected>2 tempos</option><option value="1">1 tempo (corrido)</option><option value="3">3 tempos</option></select>
+        </div>
+        <div class="field-wrap" style="align-self:end;"><button class="btn btn-ghost" id="applyCfgBtn">Aplicar</button></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- storage helpers (localStorage — dados ficam salvos neste navegador/aparelho) ----------
+  let storageOK = true;
+  function flagStorageIssue(){
+    if(storageOK){
+      storageOK = false;
+      const w = document.getElementById('storageWarning');
+      if(w) w.style.display = 'block';
+    }
+  }
+  function saveKey(key, value){
+    try{
+      window.localStorage.setItem(key, JSON.stringify(value));
+    }
+    catch(e){ flagStorageIssue(); }
+  }
+  function loadKey(key, fallback){
+    try{
+      const raw = window.localStorage.getItem(key);
+      return raw !== null ? JSON.parse(raw) : fallback;
+    }catch(e){ flagStorageIssue(); return fallback; }
+  }
+
+  // ---------- state ----------
+  let players = [];       // {id,name,phone,skill,status}
+  let matchInfo = {date:'', time:'', local:''};
+  let generatedTeams = null; // [{players:[playerObj,...]}]
+  const TEAM_COLORS = ['#E8524B','#4C8FE0','#FFC300','#B07CE8'];
+
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+  // ---------- toast ----------
+  let toastTimer;
+  function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+  }
+
+  // ---------- tabs ----------
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+      if(btn.dataset.tab === 'times') updateEligibleCounter();
+    });
+  });
+
+  // ---------- match info ----------
+  const matchDateEl = document.getElementById('matchDate');
+  const matchTimeEl = document.getElementById('matchTime');
+  const matchLocalEl = document.getElementById('matchLocal');
+
+  function inviteMessage(name){
+    const dateTxt = matchInfo.date ? formatDate(matchInfo.date) : '(data a definir)';
+    const timeTxt = matchInfo.time || '(horário a definir)';
+    const localTxt = matchInfo.local || '(local a definir)';
+    return `⚽ E aí, ${name}! Bora pro racha?\n\n`+
+           `📅 Data: ${dateTxt}\n`+
+           `🕒 Horário: ${timeTxt}\n`+
+           `📍 Local: ${localTxt}\n\n`+
+           `Confirma sua presença respondendo SIM ou NÃO 🙏`;
+  }
+  function formatDate(iso){
+    const [y,m,d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+  function updateMsgPreview(){
+    document.getElementById('msgPreview').textContent = inviteMessage('[Nome do jogador]');
+  }
+  [matchDateEl, matchTimeEl, matchLocalEl].forEach(el=>{
+    el.addEventListener('input', ()=>{
+      matchInfo = {date:matchDateEl.value, time:matchTimeEl.value, local:matchLocalEl.value};
+      saveKey('meuracha:matchinfo', matchInfo);
+      updateMsgPreview();
+    });
+  });
+
+  // ---------- players ----------
+  const playerListEl = document.getElementById('playerList');
+  const STATUS_CYCLE = ['pendente','confirmado','recusado'];
+  const STATUS_LABEL = {pendente:'⏳ Pendente', confirmado:'✓ Confirmado', recusado:'✕ Recusou'};
+
+  function renderPlayers(){
+    playerListEl.innerHTML = '';
+    if(players.length === 0){
+      playerListEl.innerHTML = `<div class="empty"><b>Ninguém na lista ainda</b>Adicione os jogadores acima para começar o sorteio.</div>`;
+    } else {
+      players.forEach((p, idx)=>{
+        const div = document.createElement('div');
+        div.className = 'player';
+        div.innerHTML = `
+          <div class="avatar">${idx+1}</div>
+          <div class="p-info">
+            <div class="p-name">${escapeHtml(p.name)}</div>
+            <div class="p-meta"><span class="stars">${'★'.repeat(p.skill)}${'☆'.repeat(5-p.skill)}</span><span>${p.phone || 'sem WhatsApp'}</span></div>
+          </div>
+          <div class="p-actions">
+            <span class="status-badge status-${p.status}" data-id="${p.id}" title="Clique para mudar o status">${STATUS_LABEL[p.status]}</span>
+            <button class="icon-btn wpp-single" data-id="${p.id}" title="Enviar convite">💬</button>
+            <button class="icon-btn edit-player" data-id="${p.id}" title="Editar">✎</button>
+            <button class="icon-btn del-player" data-id="${p.id}" title="Remover">✕</button>
+          </div>`;
+        playerListEl.appendChild(div);
+      });
+    }
+    const confirmed = players.filter(p=>p.status==='confirmado').length;
+    document.getElementById('playerCounter').innerHTML = `<b>${players.length}</b> jogadores · <b>${confirmed}</b> confirmados`;
+    updateEligibleCounter();
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  let editingId = null; // id do jogador em edição, ou null se estiver adicionando
+
+  function isDuplicateName(name, excludeId){
+    const norm = name.trim().toLowerCase();
+    return players.some(p => p.id !== excludeId && p.name.trim().toLowerCase() === norm);
+  }
+
+  function isValidPhone(phone){
+    // aceita vazio (opcional) ou um número com DDI+DDD+número (10 a 13 dígitos)
+    return phone === '' || (phone.length >= 10 && phone.length <= 13);
+  }
+
+  function enterEditMode(p){
+    editingId = p.id;
+    document.getElementById('newName').value = p.name;
+    document.getElementById('newPhone').value = p.phone;
+    document.getElementById('newSkill').value = String(p.skill);
+    document.getElementById('playerFormEyebrow').textContent = 'Editando jogador';
+    document.getElementById('playerFormTitle').textContent = '✎ Editar jogador';
+    document.getElementById('addPlayerBtn').textContent = 'Salvar edição';
+    document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+    document.getElementById('newName').focus();
+    document.getElementById('panel-jogadores').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  function exitEditMode(){
+    editingId = null;
+    document.getElementById('playerFormEyebrow').textContent = 'Novo jogador';
+    document.getElementById('playerFormTitle').textContent = '➕ Adicionar à lista';
+    document.getElementById('addPlayerBtn').textContent = 'Adicionar jogador';
+    document.getElementById('cancelEditBtn').style.display = 'none';
+    document.getElementById('newName').value='';
+    document.getElementById('newPhone').value='';
+    document.getElementById('newSkill').value='3';
+  }
+
+  document.getElementById('cancelEditBtn').addEventListener('click', exitEditMode);
+
+  document.getElementById('addPlayerBtn').addEventListener('click', ()=>{
+    const nameEl = document.getElementById('newName');
+    const phoneEl = document.getElementById('newPhone');
+    const skillEl = document.getElementById('newSkill');
+    const name = nameEl.value.trim();
+    if(!name){ toast('Digite o nome do jogador'); nameEl.focus(); return; }
+    if(isDuplicateName(name, editingId)){ toast('Já existe um jogador com esse nome'); nameEl.focus(); return; }
+    const phone = phoneEl.value.replace(/\D/g,'');
+    if(!isValidPhone(phone)){ toast('Número de WhatsApp incompleto (use DDI+DDD+número)'); phoneEl.focus(); return; }
+    const skill = parseInt(skillEl.value,10);
+
+    if(editingId){
+      const p = players.find(x=>x.id===editingId);
+      p.name = name; p.phone = phone; p.skill = skill;
+      saveKey('meuracha:players', players);
+      exitEditMode();
+      renderPlayers();
+      invalidateTeamsIfNeeded();
+      toast('Jogador atualizado!');
+    } else {
+      players.push({id:uid(), name, phone, skill, status:'pendente'});
+      saveKey('meuracha:players', players);
+      nameEl.value=''; phoneEl.value=''; skillEl.value='3';
+      nameEl.focus();
+      renderPlayers();
+      invalidateTeamsIfNeeded();
+      toast('Jogador adicionado!');
+    }
+  });
+
+  document.getElementById('clearListBtn').addEventListener('click', ()=>{
+    if(players.length===0){ toast('Lista já está vazia'); return; }
+    if(!confirm('Remover todos os jogadores da lista? Essa ação não pode ser desfeita.')) return;
+    players = [];
+    saveKey('meuracha:players', players);
+    exitEditMode();
+    renderPlayers();
+    invalidateTeamsIfNeeded();
+    toast('Lista limpa!');
+  });
+
+  playerListEl.addEventListener('click', (e)=>{
+    const badge = e.target.closest('.status-badge');
+    const wpp = e.target.closest('.wpp-single');
+    const edit = e.target.closest('.edit-player');
+    const del = e.target.closest('.del-player');
+    if(badge){
+      const p = players.find(x=>x.id===badge.dataset.id);
+      const i = STATUS_CYCLE.indexOf(p.status);
+      p.status = STATUS_CYCLE[(i+1)%STATUS_CYCLE.length];
+      saveKey('meuracha:players', players);
+      renderPlayers();
+      invalidateTeamsIfNeeded();
+    } else if(wpp){
+      const p = players.find(x=>x.id===wpp.dataset.id);
+      sendInvite(p);
+    } else if(edit){
+      const p = players.find(x=>x.id===edit.dataset.id);
+      enterEditMode(p);
+    } else if(del){
+      if(editingId === del.dataset.id) exitEditMode();
+      players = players.filter(x=>x.id!==del.dataset.id);
+      saveKey('meuracha:players', players);
+      renderPlayers();
+      invalidateTeamsIfNeeded();
+    }
+  });
+
+  function sendInvite(p){
+    if(!p.phone){ toast(`${p.name} não tem WhatsApp cadastrado`); return; }
+    const url = `https://wa.me/${p.phone}?text=${encodeURIComponent(inviteMessage(p.name))}`;
+    window.open(url, '_blank');
+  }
+
+  document.getElementById('sendAllBtn').addEventListener('click', ()=>{
+    const targets = players.filter(p=>p.phone);
+    if(targets.length===0){ toast('Nenhum jogador com WhatsApp cadastrado'); return; }
+    toast(`Abrindo ${targets.length} conversa(s) no WhatsApp — permita pop-ups`);
+    targets.forEach((p, i)=>{
+      setTimeout(()=>sendInvite(p), i*350);
+    });
+  });
+
+  document.getElementById('copyListBtn').addEventListener('click', ()=>{
+    if(players.length===0){ toast('Lista vazia'); return; }
+    const txt = players.map((p,i)=>`${i+1}. ${p.name} — ${STATUS_LABEL[p.status]}`).join('\n');
+    copyText(txt, 'Lista copiada!');
+  });
+
+  function copyText(txt, okMsg){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(()=>toast(okMsg)).catch(()=>fallbackCopy(txt, okMsg));
+    } else fallbackCopy(txt, okMsg);
+  }
+  function fallbackCopy(txt, okMsg){
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast(okMsg); }catch(e){ toast('Não foi possível copiar'); }
+    document.body.removeChild(ta);
+  }
+
+  // ---------- teams ----------
+  function invalidateTeamsIfNeeded(){
+    if(generatedTeams){
+      generatedTeams = null;
+      saveKey('meuracha:generatedteams', null);
+      renderTeams();
+      toast('A lista mudou — sorteie os times novamente');
+    }
+  }
+
+  const numTeamsEl = document.getElementById('numTeams');
+  const balanceSkillEl = document.getElementById('balanceSkill');
+  const onlyConfirmedEl = document.getElementById('onlyConfirmed');
+
+  function eligiblePlayers(){
+    return onlyConfirmedEl.checked ? players.filter(p=>p.status==='confirmado') : players.slice();
+  }
+  function updateEligibleCounter(){
+    const n = eligiblePlayers().length;
+    const nt = parseInt(numTeamsEl.value,10);
+    const el = document.getElementById('teamsEligibleCounter');
+    if(n < nt){
+      el.innerHTML = `Só há <b style="color:var(--red)">${n}</b> jogador(es) elegível(is) para ${nt} times. Adicione mais jogadores ou confirme presenças.`;
+    } else {
+      const remainder = n % nt;
+      let extra = '';
+      if(remainder !== 0){
+        extra = ` <span style="color:var(--amber)">— divisão não é exata, ${remainder} time(s) ficará(ão) com 1 jogador a mais.</span>`;
+      }
+      el.innerHTML = `<b style="color:var(--green)">${n}</b> jogadores elegíveis para o sorteio.${extra}`;
+    }
+  }
+  numTeamsEl.addEventListener('change', updateEligibleCounter);
+  onlyConfirmedEl.addEventListener('change', updateEligibleCounter);
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function drawTeams(){
+    const pool = eligiblePlayers();
+    const nt = parseInt(numTeamsEl.value,10);
+    if(pool.length < nt){ toast('Jogadores insuficientes para sortear'); return; }
+
+    const teams = Array.from({length:nt}, ()=>[]);
+    if(balanceSkillEl.checked){
+      // snake draft by skill level (desc), shuffled within same skill to randomize
+      const bySkill = {};
+      pool.forEach(p=>{ (bySkill[p.skill] = bySkill[p.skill]||[]).push(p); });
+      const ordered = [];
+      Object.keys(bySkill).sort((a,b)=>b-a).forEach(k=> ordered.push(...shuffle(bySkill[k])) );
+      let dir = 1, idx = 0;
+      ordered.forEach(p=>{
+        teams[idx].push(p);
+        idx += dir;
+        if(idx === nt){ idx = nt-1; dir = -1; }
+        else if(idx === -1){ idx = 0; dir = 1; }
+      });
+    } else {
+      const shuffled = shuffle(pool);
+      shuffled.forEach((p,i)=> teams[i % nt].push(p) );
+    }
+    generatedTeams = teams.map((list,i)=>({
+      color: TEAM_COLORS[i % TEAM_COLORS.length],
+      players: list
+    }));
+    saveKey('meuracha:generatedteams', generatedTeams);
+    renderTeams();
+  }
+  document.getElementById('drawBtn').addEventListener('click', drawTeams);
+
+  function avgSkill(list){
+    if(list.length===0) return '0.0';
+    return (list.reduce((s,p)=>s+p.skill,0)/list.length).toFixed(1);
+  }
+
+  function renderTeams(){
+    const card = document.getElementById('teamsResultCard');
+    const grid = document.getElementById('teamsGrid');
+    if(!generatedTeams){ card.style.display='none'; return; }
+    card.style.display='block';
+    grid.innerHTML = '';
+    generatedTeams.forEach((team, ti)=>{
+      const div = document.createElement('div');
+      div.className = 'team-card';
+      div.style.setProperty('--tc', team.color);
+      const playersHtml = team.players.map((p,pi)=>
+        `<li style="animation-delay:${pi*60}ms"><span class="jersey">${pi+1}</span>${escapeHtml(p.name)}</li>`
+      ).join('');
+      div.innerHTML = `
+        <div class="team-title"><span class="team-dot"></span>Time ${ti+1}</div>
+        <div class="team-avg">nível médio: ${avgSkill(team.players)} · ${team.players.length} jogador(es)</div>
+        <ul class="team-players">${playersHtml}</ul>`;
+      grid.appendChild(div);
+    });
+  }
+
+  document.getElementById('copyTeamsBtn').addEventListener('click', ()=>{
+    if(!generatedTeams){ toast('Sorteie os times primeiro'); return; }
+    const txt = generatedTeams.map((t,ti)=>
+      `*Time ${ti+1}*\n`+t.players.map(p=>`- ${p.name}`).join('\n')
+    ).join('\n\n');
+    copyText(txt, 'Times copiados!');
+  });
+
+  // ---------- timer ----------
+  let cfg = {halfSec:25*60, breakSec:5*60, periods:2};
+  let timer = {phase:'idle', currentPeriod:1, remaining:cfg.halfSec, running:false, intervalId:null};
+
+  const clockEl = document.getElementById('clockDisplay');
+  const phaseLabelEl = document.getElementById('phaseLabel');
+  const progressFillEl = document.getElementById('progressFill');
+  const startPauseBtn = document.getElementById('startPauseBtn');
+
+  function fmt(sec){
+    sec = Math.max(0, Math.round(sec));
+    const m = Math.floor(sec/60).toString().padStart(2,'0');
+    const s = (sec%60).toString().padStart(2,'0');
+    return `${m}:${s}`;
+  }
+
+  function currentPhaseDuration(){
+    return timer.phase === 'break' ? cfg.breakSec : cfg.halfSec;
+  }
+
+  function updateClockUI(){
+    clockEl.textContent = fmt(timer.remaining);
+    clockEl.classList.toggle('warn', timer.remaining <= 10 && timer.remaining > 0 && timer.running);
+    const total = currentPhaseDuration() || 1;
+    const pct = Math.min(100, Math.max(0, 100 - (timer.remaining/total*100)));
+    progressFillEl.style.width = pct + '%';
+
+    let label = 'PRONTO PARA COMEÇAR';
+    if(timer.phase === 'playing') label = `${ordinal(timer.currentPeriod)} TEMPO`;
+    else if(timer.phase === 'break') label = 'INTERVALO';
+    else if(timer.phase === 'ended') label = 'FIM DE JOGO';
+    phaseLabelEl.textContent = label;
+    startPauseBtn.textContent = timer.running ? '⏸ Pausar' : (timer.phase==='idle' ? '▶ Iniciar' : '▶ Continuar');
+  }
+  function ordinal(n){ return ['','1º','2º','3º','4º','5º'][n] || (n+'º'); }
+
+  function beep(){
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square'; o.frequency.value = 880;
+      g.gain.value = 0.15;
+      o.connect(g); g.connect(ctx.destination);
+      o.start();
+      setTimeout(()=>{ o.stop(); ctx.close(); }, 350);
+    }catch(e){/* audio unavailable */}
+  }
+
+  function tick(){
+    timer.remaining -= 1;
+    if(timer.remaining <= 0){
+      beep();
+      advancePhaseAuto();
+    }
+    updateClockUI();
+  }
+
+  function advancePhaseAuto(){
+    if(timer.phase === 'playing'){
+      if(timer.currentPeriod < cfg.periods){
+        timer.phase = 'break';
+        timer.remaining = cfg.breakSec;
+        if(cfg.breakSec <= 0){ // no break, go straight to next period
+          timer.currentPeriod += 1;
+          timer.phase = 'playing';
+          timer.remaining = cfg.halfSec;
+        }
+      } else {
+        endMatch();
+      }
+    } else if(timer.phase === 'break'){
+      timer.currentPeriod += 1;
+      timer.phase = 'playing';
+      timer.remaining = cfg.halfSec;
+    }
+  }
+
+  function endMatch(){
+    timer.phase = 'ended';
+    timer.running = false;
+    timer.remaining = 0;
+    stopInterval();
+    toast('Fim de jogo! 🏁');
+  }
+
+  function stopInterval(){
+    if(timer.intervalId){ clearInterval(timer.intervalId); timer.intervalId = null; }
+  }
+
+  function startPause(){
+    if(timer.phase === 'ended') return;
+    if(timer.running){
+      timer.running = false;
+      stopInterval();
+    } else {
+      if(timer.phase === 'idle'){ timer.phase = 'playing'; timer.remaining = cfg.halfSec; }
+      timer.running = true;
+      timer.intervalId = setInterval(tick, 1000);
+    }
+    updateClockUI();
+  }
+  startPauseBtn.addEventListener('click', startPause);
+
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    stopInterval();
+    timer = {phase:'idle', currentPeriod:1, remaining:cfg.halfSec, running:false, intervalId:null};
+    updateClockUI();
+  });
+
+  document.getElementById('addMinBtn').addEventListener('click', ()=>{
+    timer.remaining += 60;
+    updateClockUI();
+    toast('+1 minuto de acréscimo');
+  });
+
+  document.getElementById('nextPhaseBtn').addEventListener('click', ()=>{
+    if(timer.phase === 'idle' || timer.phase === 'ended') return;
+    advancePhaseAuto();
+    updateClockUI();
+  });
+
+  document.getElementById('applyCfgBtn').addEventListener('click', ()=>{
+    const h = Math.max(1, parseInt(document.getElementById('cfgHalf').value,10) || 25);
+    const b = Math.max(0, parseInt(document.getElementById('cfgBreak').value,10) || 0);
+    const per = parseInt(document.getElementById('cfgPeriods').value,10);
+    cfg = {halfSec:h*60, breakSec:b*60, periods:per};
+    stopInterval();
+    timer = {phase:'idle', currentPeriod:1, remaining:cfg.halfSec, running:false, intervalId:null};
+    saveKey('meuracha:timercfg', cfg);
+    updateClockUI();
+    toast('Configuração aplicada');
+  });
+
+  // ---------- init ----------
+  async function init(){
+    const [pl, mi, tc, gt] = await Promise.all([
+      loadKey('meuracha:players', []),
+      loadKey('meuracha:matchinfo', {date:'',time:'',local:''}),
+      loadKey('meuracha:timercfg', {halfSec:1500, breakSec:300, periods:2}),
+      loadKey('meuracha:generatedteams', null)
+    ]);
+    players = pl || [];
+    matchInfo = mi || {date:'',time:'',local:''};
+    cfg = tc || {halfSec:1500, breakSec:300, periods:2};
+    generatedTeams = gt || null;
+
+    matchDateEl.value = matchInfo.date || '';
+    matchTimeEl.value = matchInfo.time || '';
+    matchLocalEl.value = matchInfo.local || '';
+    document.getElementById('cfgHalf').value = Math.round(cfg.halfSec/60);
+    document.getElementById('cfgBreak').value = Math.round(cfg.breakSec/60);
+    document.getElementById('cfgPeriods').value = cfg.periods;
+
+    timer.remaining = cfg.halfSec;
+
+    renderPlayers();
+    updateMsgPreview();
+    renderTeams();
+    updateClockUI();
+  }
+  init();
+
+})();
+</script>
+</body>
+</html>
